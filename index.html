@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>年齢計算機 - カスタムカレンダー版</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f8f9fa;
+            --card-bg-color: #ffffff;
+            --text-color: #343a40;
+            --border-color: #dee2e6;
+            --error-color: #dc3545;
+            --error-bg-color: #f8d7da;
+            --error-border-color: #f5c6cb;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --disabled-color: #e9ecef;
+            --highlight-bg-color: #f0f7ff;
+            --highlight-border-color: #cce5ff;
+            --voice-btn-color: #6c757d;
+            --voice-btn-hover-color: #007bff;
+            --voice-btn-listening-color: #dc3545;
+            --calendar-bg: #ffffff;
+            --calendar-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            --wareki-color: #6c63ff;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            color: var(--secondary-color);
+            line-height: 1.6;
+        }
+
+        .card {
+            background-color: var(--card-bg-color);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px var(--shadow-color);
+            text-align: left;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            text-align: left;
+        }
+
+        .date-input-container {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .custom-date-input {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            min-width: 150px;
+            cursor: pointer;
+            background-color: white;
+            position: relative;
+        }
+
+        .custom-date-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+
+        .custom-date-input:disabled {
+            background-color: var(--disabled-color);
+            cursor: not-allowed;
+        }
+
+        .custom-date-input.has-value {
+            color: var(--text-color);
+        }
+
+        .custom-date-input.placeholder {
+            color: #999;
+        }
+
+        /* カレンダーのスタイル */
+        .calendar-popup {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: var(--calendar-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--calendar-shadow);
+            z-index: 1000;
+            width: 320px;
+            padding: 1rem;
+            display: none;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .calendar-nav {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .calendar-nav:hover {
+            background-color: var(--highlight-bg-color);
+        }
+
+        .calendar-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .year-month-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .year-selector, .month-selector {
+            flex: 1;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .year-selector:focus, .month-selector:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .year-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0;
+        }
+
+        .year-wareki {
+            color: var(--wareki-color);
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-top: 1rem;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            padding: 0.5rem;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .calendar-day:hover {
+            background-color: var(--highlight-bg-color);
+            border-color: var(--primary-color);
+        }
+
+        .calendar-day.selected {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 700;
+        }
+
+        .calendar-day.other-month {
+            color: #ccc;
+        }
+
+        .calendar-day.today {
+            background-color: #fff3cd;
+            border-color: #ffc107;
+            font-weight: 700;
+        }
+
+        .voice-input-btn {
+            background-color: transparent;
+            border: none;
+            padding: 0.5rem;
+            cursor: pointer;
+            color: var(--voice-btn-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s, background-color 0.2s;
+        }
+
+        .voice-input-btn:hover:not(:disabled) {
+            color: var(--voice-btn-hover-color);
+            background-color: #f0f0f0;
+        }
+
+        .voice-input-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .voice-input-btn.listening {
+            color: var(--voice-btn-listening-color);
+            animation: pulse 1.5s infinite;
+        }
+
+        .speech-error-banner {
+            background-color: var(--error-bg-color);
+            color: var(--error-color);
+            border: 1px solid var(--error-border-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .divider {
+            border: 0;
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 2rem 0;
+        }
+
+        .milestones-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .milestone-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .milestone-input-group {
+            margin-bottom: 0;
+        }
+
+        .result-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding-left: 1rem;
+            min-height: 60px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .error {
+            color: var(--error-color);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .treatment-period-container {
+            grid-column: 1 / -1;
+            background-color: var(--highlight-bg-color);
+            border: 1px solid var(--highlight-border-color);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin-top: -0.5rem;
+            text-align: center;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .treatment-period-label {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 0 0 0.5rem 0;
+        }
+
+        .treatment-period-result {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .date-input-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .calendar-popup {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .milestone-item {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+                align-items: stretch;
+            }
+
+            .result-container {
+                align-items: flex-start;
+                padding-left: 0;
+                min-height: auto;
+                margin-top: 0.5rem;
+            }
+        }
+
+        /* カレンダーが開いている時の背景オーバーレイ */
+        .calendar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 999;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" aria-live="polite">
+        <header>
+            <h1>年齢計算機</h1>
+            <p>誕生日と各イベントの日付を入力、またはマイクボタンで音声入力すると、瞬時に年齢を計算します。</p>
+        </header>
+        <main>
+            <div id="speechError" class="speech-error-banner" role="alert" style="display: none;"></div>
+            <div class="card">
+                <div class="input-group">
+                    <label for="birthDate">誕生日</label>
+                    <div class="date-input-container">
+                         <div class="custom-date-input placeholder" id="birthDate" tabindex="0">
+                            年 / 月 / 日
+                         </div>
+                        <button
+                            class="voice-input-btn"
+                            id="birthVoice"
+                            aria-label="誕生日を音声で入力"
+                            title="音声で日付を入力"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="divider" />
+
+                <div class="milestones-container">
+                    <div class="milestone-item">
+                        <div class="milestone-input-group input-group">
+                            <label for="firstVisit">初診時</label>
+                            <div class="date-input-container">
+                                <div class="custom-date-input placeholder" id="firstVisit" tabindex="0">
+                                    年 / 月 / 日
+                                </div>
+                                <button
+                                    class="voice-input-btn"
+                                    id="firstVoice"
+                                    aria-label="初診時の日付を音声で入力"
+                                    title="音声で日付を入力"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="result-container" role="status">
+                            <div id="firstResult"></div>
+                        </div>
+                    </div>
+
+                    <div class="milestone-item">
+                        <div class="milestone-input-group input-group">
+                            <label for="treatmentStart">治療開始時</label>
+                            <div class="date-input-container">
+                                <div class="custom-date-input placeholder" id="treatmentStart" tabindex="0">
+                                    年 / 月 / 日
+                                </div>
+                                <button
+                                    class="voice-input-btn"
+                                    id="startVoice"
+                                    aria-label="治療開始時の日付を音声で入力"
+                                    title="音声で日付を入力"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="result-container" role="status">
+                            <div id="startResult"></div>
+                        </div>
+                    </div>
+
+                    <div class="milestone-item">
+                        <div class="milestone-input-group input-group">
+                            <label for="treatmentEnd">治療終了時</label>
+                            <div class="date-input-container">
+                                <div class="custom-date-input placeholder" id="treatmentEnd" tabindex="0">
+                                    年 / 月 / 日
+                                </div>
+                                <button
+                                    class="voice-input-btn"
+                                    id="endVoice"
+                                    aria-label="治療終了時の日付を音声で入力"
+                                    title="音声で日付を入力"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="result-container" role="status">
+                            <div id="endResult"></div>
+                        </div>
+                    </div>
+
+                    <div id="treatmentPeriodContainer" class="treatment-period-container" role="status" style="display: none;">
+                        <p class="treatment-period-label">治療期間</p>
+                        <p class="treatment-period-result" id="treatmentPeriodResult"></p>
+                    </div>
+
+                    <div class="milestone-item">
+                        <div class="milestone-input-group input-group">
+                            <label for="retention2y">保定2年時</label>
+                            <div class="date-input-container">
+                                <div class="custom-date-input placeholder" id="retention2y" tabindex="0">
+                                    年 / 月 / 日
+                                </div>
+                                <button
+                                    class="voice-input-btn"
+                                    id="retentionVoice"
+                                    aria-label="保定2年時の日付を音声で入力"
+                                    title="音声で日付を入力"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="result-container" role="status">
+                            <div id="retentionResult"></div>
+                        </div>
+                    </div>
+
+                    <div id="retentionPeriodContainer" class="treatment-period-container" role="status" style="display: none;">
+                        <p class="treatment-period-label">保定期間</p>
+                        <p class="treatment-period-result" id="retentionPeriodResult"></p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- カレンダーオーバーレイ -->
+    <div class="calendar-overlay" id="calendarOverlay"></div>
+
+    <!-- カレンダーポップアップのテンプレート -->
+    <div class="calendar-popup" id="calendarPopup">
+        <div class="calendar-header">
+            <button class="calendar-nav" id="prevMonth">‹</button>
+            <div class="calendar-title" id="calendarTitle"></div>
+            <button class="calendar-nav" id="nextMonth">›</button>
+        </div>
+
+        <div class="year-month-selector">
+            <select class="year-selector" id="yearSelector"></select>
+            <select class="month-selector" id="monthSelector">
+                <option value="0">1月</option>
+                <option value="1">2月</option>
+                <option value="2">3月</option>
+                <option value="3">4月</option>
+                <option value="4">5月</option>
+                <option value="5">6月</option>
+                <option value="6">7月</option>
+                <option value="7">8月</option>
+                <option value="8">9月</option>
+                <option value="9">10月</option>
+                <option value="10">11月</option>
+                <option value="11">12月</option>
+            </select>
+        </div>
+
+        <div class="calendar-grid">
+            <div class="calendar-day-header">日</div>
+            <div class="calendar-day-header">月</div>
+            <div class="calendar-day-header">火</div>
+            <div class="calendar-day-header">水</div>
+            <div class="calendar-day-header">木</div>
+            <div class="calendar-day-header">金</div>
+            <div class="calendar-day-header">土</div>
+            <!-- 日付は JavaScript で動的に生成 -->
+        </div>
+    </div>
+
+    <script>
+        class CustomCalendar {
+            constructor() {
+                this.currentDate = new Date();
+                this.selectedDate = null;
+                this.activeInput = null;
+                this.isOpen = false;
+
+                this.milestones = [
+                    { id: 'firstVisit', result: 'firstResult', voice: 'firstVoice' },
+                    { id: 'treatmentStart', result: 'startResult', voice: 'startVoice' },
+                    { id: 'treatmentEnd', result: 'endResult', voice: 'endVoice' },
+                    { id: 'retention2y', result: 'retentionResult', voice: 'retentionVoice' },
+                ];
+
+                this.listeningFor = null;
+                this.isSpeechRecognitionSupported = false;
+
+                this.init();
+            }
+
+            init() {
+                this.setupDateInputs();
+                this.setupCalendarEvents();
+                this.populateYearSelector();
+                this.initSpeechRecognition();
+                this.setupVoiceButtons();
+            }
+
+            setupDateInputs() {
+                const dateInputs = ['birthDate', 'firstVisit', 'treatmentStart', 'treatmentEnd', 'retention2y'];
+
+                dateInputs.forEach(id => {
+                    const input = document.getElementById(id);
+                    input.addEventListener('click', () => this.openCalendar(id));
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            this.openCalendar(id);
+                        }
+                    });
+                });
+            }
+
+            setupCalendarEvents() {
+                // カレンダーオーバーレイクリックでカレンダーを閉じる
+                document.getElementById('calendarOverlay').addEventListener('click', () => {
+                    this.closeCalendar();
+                });
+
+                // 年・月セレクターの変更イベント
+                document.getElementById('yearSelector').addEventListener('change', () => {
+                    this.updateCalendar();
+                });
+
+                document.getElementById('monthSelector').addEventListener('change', () => {
+                    this.updateCalendar();
+                });
+
+                // ナビゲーションボタン
+                document.getElementById('prevMonth').addEventListener('click', () => {
+                    this.navigateMonth(-1);
+                });
+
+                document.getElementById('nextMonth').addEventListener('click', () => {
+                    this.navigateMonth(1);
+                });
+            }
+
+            populateYearSelector() {
+                const yearSelector = document.getElementById('yearSelector');
+                yearSelector.innerHTML = '';
+
+                const currentYear = new Date().getFullYear();
+                for (let year = currentYear + 5; year >= 1900; year--) {
+                    const option = document.createElement('option');
+                    option.value = year;
+
+                    const wareki = this.getWarekiYear(year);
+                    option.innerHTML = `
+                        <span class="year-main">${year}年</span>
+                        <span class="year-wareki">（${wareki}）</span>
+                    `;
+                    option.textContent = `${year}年（${wareki}）`;
+
+                    yearSelector.appendChild(option);
+                }
+
+                yearSelector.value = currentYear;
+            }
+
+            getWarekiYear(year) {
+                if (year >= 2019) {
+                    const reiwaYear = year - 2018;
+                    return reiwaYear === 1 ? '令和元年' : `令和${reiwaYear}年`;
+                } else if (year >= 1989) {
+                    const heiseiYear = year - 1988;
+                    return heiseiYear === 1 ? '平成元年' : `平成${heiseiYear}年`;
+                } else if (year >= 1926) {
+                    const showaYear = year - 1925;
+                    return showaYear === 1 ? '昭和元年' : `昭和${showaYear}年`;
+                } else if (year >= 1912) {
+                    const taishoYear = year - 1911;
+                    return taishoYear === 1 ? '大正元年' : `大正${taishoYear}年`;
+                } else if (year >= 1868) {
+                    const meijiYear = year - 1867;
+                    return meijiYear === 1 ? '明治元年' : `明治${meijiYear}年`;
+                } else {
+                    return '江戸時代以前';
+                }
+            }
+
+            openCalendar(inputId) {
+                this.activeInput = inputId;
+                const input = document.getElementById(inputId);
+
+                // 現在の値があれば、それを初期値として設定
+                const currentValue = input.dataset.value;
+                if (currentValue) {
+                    this.currentDate = new Date(currentValue);
+                } else {
+                    this.currentDate = new Date();
+                }
+
+                // カレンダーの位置を調整
+                const rect = input.getBoundingClientRect();
+                const popup = document.getElementById('calendarPopup');
+
+                popup.style.position = 'fixed';
+                popup.style.top = `${rect.bottom + window.scrollY + 5}px`;
+                popup.style.left = `${rect.left + window.scrollX}px`;
+
+                // 年・月セレクターを現在の日付に設定
+                document.getElementById('yearSelector').value = this.currentDate.getFullYear();
+                document.getElementById('monthSelector').value = this.currentDate.getMonth();
+
+                this.updateCalendar();
+                this.showCalendar();
+            }
+
+            closeCalendar() {
+                this.hideCalendar();
+                this.activeInput = null;
+            }
+
+            showCalendar() {
+                document.getElementById('calendarOverlay').style.display = 'block';
+                document.getElementById('calendarPopup').style.display = 'block';
+                this.isOpen = true;
+            }
+
+            hideCalendar() {
+                document.getElementById('calendarOverlay').style.display = 'none';
+                document.getElementById('calendarPopup').style.display = 'none';
+                this.isOpen = false;
+            }
+
+            navigateMonth(direction) {
+                const yearSelector = document.getElementById('yearSelector');
+                const monthSelector = document.getElementById('monthSelector');
+
+                let year = parseInt(yearSelector.value);
+                let month = parseInt(monthSelector.value);
+
+                month += direction;
+
+                if (month < 0) {
+                    month = 11;
+                    year--;
+                } else if (month > 11) {
+                    month = 0;
+                    year++;
+                }
+
+                yearSelector.value = year;
+                monthSelector.value = month;
+
+                this.updateCalendar();
+            }
+
+            updateCalendar() {
+                const year = parseInt(document.getElementById('yearSelector').value);
+                const month = parseInt(document.getElementById('monthSelector').value);
+
+                this.currentDate = new Date(year, month, 1);
+
+                // カレンダータイトルを更新
+                const wareki = this.getWarekiYear(year);
+                document.getElementById('calendarTitle').textContent = 
+                    `${year}年${month + 1}月（${wareki}）`;
+
+                this.renderCalendarDays();
+            }
+
+            renderCalendarDays() {
+                const grid = document.querySelector('.calendar-grid');
+                const year = this.currentDate.getFullYear();
+                const month = this.currentDate.getMonth();
+
+                // 既存の日付セルを削除（ヘッダーは残す）
+                const existingDays = grid.querySelectorAll('.calendar-day');
+                existingDays.forEach(day => day.remove());
+
+                // 月の最初の日と最後の日
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+
+                // 月の最初の日の曜日（0=日曜）
+                const startDayOfWeek = firstDay.getDay();
+
+                // 前月の最後の方の日付を追加
+                const prevMonth = new Date(year, month, 0);
+                for (let i = startDayOfWeek - 1; i >= 0; i--) {
+                    const day = prevMonth.getDate() - i;
+                    this.createDayCell(day, 'other-month', new Date(year, month - 1, day));
+                }
+
+                // 今月の日付を追加
+                for (let day = 1; day <= lastDay.getDate(); day++) {
+                    const cellDate = new Date(year, month, day);
+                    const isToday = this.isToday(cellDate);
+                    const isSelected = this.isSelected(cellDate);
+
+                    let className = '';
+                    if (isToday) className += ' today';
+                    if (isSelected) className += ' selected';
+
+                    this.createDayCell(day, className, cellDate);
+                }
+
+                // 次月の最初の方の日付を追加（42セル埋めるため）
+                const totalCells = 42; // 6週間 × 7日
+                const currentCells = grid.querySelectorAll('.calendar-day').length;
+                const remainingCells = totalCells - currentCells;
+
+                for (let day = 1; day <= remainingCells; day++) {
+                    this.createDayCell(day, 'other-month', new Date(year, month + 1, day));
+                }
+            }
+
+            createDayCell(day, className, date) {
+                const cell = document.createElement('div');
+                cell.className = `calendar-day ${className}`.trim();
+                cell.textContent = day;
+                cell.addEventListener('click', () => this.selectDate(date));
+
+                document.querySelector('.calendar-grid').appendChild(cell);
+            }
+
+            selectDate(date) {
+                if (!this.activeInput) return;
+
+                const input = document.getElementById(this.activeInput);
+                const dateStr = date.toISOString().split('T')[0];
+
+                // 入力フィールドの表示を更新
+                const formatDate = new Date(date);
+                const displayText = `${formatDate.getFullYear()}年${formatDate.getMonth() + 1}月${formatDate.getDate()}日`;
+                input.textContent = displayText;
+                input.dataset.value = dateStr;
+                input.classList.remove('placeholder');
+                input.classList.add('has-value');
+
+                this.closeCalendar();
+                this.calculateAllAges();
+            }
+
+            isToday(date) {
+                const today = new Date();
+                return date.toDateString() === today.toDateString();
+            }
+
+            isSelected(date) {
+                if (!this.activeInput) return false;
+
+                const input = document.getElementById(this.activeInput);
+                const currentValue = input.dataset.value;
+
+                if (!currentValue) return false;
+
+                const selectedDate = new Date(currentValue);
+                return date.toDateString() === selectedDate.toDateString();
+            }
+
+            // 音声認識の初期化
+            initSpeechRecognition() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.isSpeechRecognitionSupported = true;
+                } else {
+                    document.querySelectorAll('.voice-input-btn').forEach(btn => {
+                        btn.style.display = 'none';
+                    });
+                }
+            }
+
+            setupVoiceButtons() {
+                // 誕生日の音声入力
+                document.getElementById('birthVoice').addEventListener('click', () => {
+                    this.startVoiceInput('birthDate');
+                });
+
+                // 各マイルストーンの音声入力
+                this.milestones.forEach(milestone => {
+                    document.getElementById(milestone.voice).addEventListener('click', () => {
+                        this.startVoiceInput(milestone.id);
+                    });
+                });
+            }
+
+            startVoiceInput(fieldId) {
+                if (!this.isSpeechRecognitionSupported || this.listeningFor) return;
+
+                this.listeningFor = fieldId;
+                const voiceBtn = document.getElementById(fieldId === 'birthDate' ? 'birthVoice' : 
+                    this.milestones.find(m => m.id === fieldId)?.voice);
+
+                if (voiceBtn) {
+                    voiceBtn.classList.add('listening');
+                }
+
+                const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.lang = 'ja-JP';
+                recognition.interimResults = false;
+                recognition.continuous = false;
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    const dateInfo = this.parseDateFromSpeech(transcript);
+
+                    if (dateInfo) {
+                        const date = new Date(dateInfo.year, dateInfo.month - 1, dateInfo.day);
+                        const input = document.getElementById(fieldId);
+                        const dateStr = date.toISOString().split('T')[0];
+
+                        // 入力フィールドの表示を更新
+                        const displayText = `${dateInfo.year}年${dateInfo.month}月${dateInfo.day}日`;
+                        input.textContent = displayText;
+                        input.dataset.value = dateStr;
+                        input.classList.remove('placeholder');
+                        input.classList.add('has-value');
+
+                        this.calculateAllAges();
+                        this.showSpeechError('');
+                    } else {
+                        this.showSpeechError('日付を認識できませんでした。例：「2024年1月15日」「令和6年1月15日」');
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    let errorMessage = `音声認識エラー: ${event.error}`;
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        errorMessage = "マイクの使用が許可されていません。ブラウザの設定を確認してください。";
+                    } else if (event.error === 'no-speech') {
+                        errorMessage = "音声が認識されませんでした。もう一度お試しください。";
+                    }
+                    this.showSpeechError(errorMessage);
+                };
+
+                recognition.onend = () => {
+                    this.listeningFor = null;
+                    if (voiceBtn) {
+                        voiceBtn.classList.remove('listening');
+                    }
+                };
+
+                recognition.start();
+            }
+
+            parseDateFromSpeech(transcript) {
+                const WAREKI_MAP = {
+                    '令和': 2019,
+                    '平成': 1989,
+                    '昭和': 1926,
+                    '大正': 1912,
+                    '明治': 1868,
+                };
+
+                let text = transcript.replace(/\s+/g, '');
+                text = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+
+                // 和暦を西暦に変換
+                for (const era in WAREKI_MAP) {
+                    if (text.startsWith(era)) {
+                        const yearMatch = text.substring(era.length).match(/^(元|\d+)/);
+                        if (yearMatch) {
+                            const eraYearStr = yearMatch[1];
+                            const eraYear = eraYearStr === '元' ? 1 : parseInt(eraYearStr, 10);
+                            const gregorianYear = WAREKI_MAP[era] + eraYear - 1;
+                            text = gregorianYear + text.substring(era.length + eraYearStr.length);
+                            break;
+                        }
+                    }
+                }
+
+                text = text.replace(/年/g, '-').replace(/月/g, '-').replace(/日/g, '');
+                const parts = text.split('-').filter(p => p && !isNaN(p));
+
+                if (parts.length === 3) {
+                    let [year, month, day] = parts.map(p => parseInt(p));
+
+                    if (year < 100) year += 2000;
+
+                    if (year >= 1868 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                        return { year, month, day };
+                    }
+                }
+
+                return null;
+            }
+
+            showSpeechError(message) {
+                const errorDiv = document.getElementById('speechError');
+                if (message) {
+                    errorDiv.textContent = message;
+                    errorDiv.style.display = 'block';
+                    setTimeout(() => {
+                        errorDiv.style.display = 'none';
+                    }, 5000);
+                } else {
+                    errorDiv.style.display = 'none';
+                }
+            }
+
+            // 年齢計算関連のメソッド
+            calculateAge(birthDate, targetDate) {
+                let years = targetDate.getFullYear() - birthDate.getFullYear();
+                let months = targetDate.getMonth() - birthDate.getMonth();
+                let days = targetDate.getDate() - birthDate.getDate();
+
+                if (days < 0) {
+                    months--;
+                    const daysInLastMonth = new Date(targetDate.getFullYear(), targetDate.getMonth(), 0).getDate();
+                    days += daysInLastMonth;
+                }
+
+                if (months < 0) {
+                    years--;
+                    months += 12;
+                }
+
+                return { years, months, days };
+            }
+
+            calculatePeriod(startDate, endDate) {
+                if (startDate.getTime() > endDate.getTime()) {
+                    return null;
+                }
+                return this.calculateAge(startDate, endDate);
+            }
+
+            formatAge(age) {
+                const parts = [];
+                if (age.years > 0) parts.push(`${age.years}歳`);
+                if (age.months > 0) parts.push(`${age.months}ヶ月`);
+                if (age.days > 0 || (age.years === 0 && age.months === 0)) parts.push(`${age.days}日`);
+                return parts.join(' ');
+            }
+
+            getDateFromInput(inputId) {
+                const input = document.getElementById(inputId);
+                const dateValue = input.dataset.value;
+                return dateValue ? new Date(dateValue) : null;
+            }
+
+            calculateAllAges() {
+                const birthDate = this.getDateFromInput('birthDate');
+
+                if (!birthDate) {
+                    this.milestones.forEach(milestone => {
+                        document.getElementById(milestone.result).innerHTML = '';
+                    });
+                    this.hideTreatmentPeriods();
+                    return;
+                }
+
+                this.milestones.forEach(milestone => {
+                    const milestoneDate = this.getDateFromInput(milestone.id);
+                    const resultElement = document.getElementById(milestone.result);
+
+                    if (milestoneDate) {
+                        if (milestoneDate < birthDate) {
+                            resultElement.innerHTML = '<p class="error">誕生日以降の日付を入力してください。</p>';
+                        } else {
+                            const age = this.calculateAge(birthDate, milestoneDate);
+                            resultElement.innerHTML = `<p class="result-text">${this.formatAge(age)}</p>`;
+                        }
+                    } else {
+                        resultElement.innerHTML = '';
+                    }
+                });
+
+                this.calculateTreatmentPeriods();
+            }
+
+            calculateTreatmentPeriods() {
+                const startDate = this.getDateFromInput('treatmentStart');
+                const endDate = this.getDateFromInput('treatmentEnd');
+                const retentionDate = this.getDateFromInput('retention2y');
+
+                // 治療期間の計算
+                const treatmentContainer = document.getElementById('treatmentPeriodContainer');
+                const treatmentResult = document.getElementById('treatmentPeriodResult');
+
+                if (startDate && endDate) {
+                    const period = this.calculatePeriod(startDate, endDate);
+
+                    if (period) {
+                        treatmentResult.textContent = this.formatAge(period);
+                        treatmentContainer.style.display = 'block';
+                    } else {
+                        treatmentContainer.style.display = 'none';
+                    }
+                } else {
+                    treatmentContainer.style.display = 'none';
+                }
+
+                // 保定期間の計算
+                const retentionContainer = document.getElementById('retentionPeriodContainer');
+                const retentionResult = document.getElementById('retentionPeriodResult');
+
+                if (endDate && retentionDate) {
+                    const period = this.calculatePeriod(endDate, retentionDate);
+
+                    if (period) {
+                        retentionResult.textContent = this.formatAge(period);
+                        retentionContainer.style.display = 'block';
+                    } else {
+                        retentionContainer.style.display = 'none';
+                    }
+                } else {
+                    retentionContainer.style.display = 'none';
+                }
+            }
+
+            hideTreatmentPeriods() {
+                document.getElementById('treatmentPeriodContainer').style.display = 'none';
+                document.getElementById('retentionPeriodContainer').style.display = 'none';
+            }
+        }
+
+        // アプリケーション初期化
+        document.addEventListener('DOMContentLoaded', () => {
+            new CustomCalendar();
+        });
+    </script>
+</body>
+</html>
